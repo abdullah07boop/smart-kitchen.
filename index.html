@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Kitchen — Dashboard Keamanan Dapur</title>
+<style>
+:root{
+  --bg:#eee9df;--surface:#fffdf9;--ink:#25231f;--muted:#777267;--line:#e5dfd3;
+  --dark:#211e19;--orange:#e56b32;--green:#16834a;--green-bg:#e4f5e9;
+  --amber:#b66a08;--amber-bg:#fff3d9;--red:#c93636;--red-bg:#ffebeb;
+  --blue:#2875bd;--shadow:0 10px 30px rgba(45,37,25,.07);--radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;background:
+ radial-gradient(ellipse at 12% 10%,rgba(229,107,50,.12),transparent 32%),
+ radial-gradient(ellipse at 88% 75%,rgba(40,117,189,.10),transparent 30%);z-index:-1}
+button{font:inherit;cursor:pointer}
+.app{max-width:1440px;margin:auto;padding:26px clamp(14px,3vw,38px) 42px;display:grid;gap:20px}
+.topbar{background:var(--dark);color:#fff;border-radius:22px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:var(--shadow);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px}.brand-mark{width:46px;height:46px;border-radius:14px;background:var(--orange);display:grid;place-items:center;font-size:24px}
+.brand h1{font-size:1.12rem;letter-spacing:.08em;font-weight:850}.brand p{font-size:.78rem;color:#c8c0b4;margin-top:3px}
+.top-right{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.conn{display:flex;align-items:center;gap:8px;border:1px solid #514a40;background:#302b24;padding:9px 13px;border-radius:999px;font-size:.78rem;font-weight:750}
+.dot{width:8px;height:8px;border-radius:50%;background:#e2a23a;box-shadow:0 0 0 4px #e2a23a22}.conn.online .dot{background:#42d783;box-shadow:0 0 0 4px #42d78322}.conn.offline .dot{background:#ff6565;box-shadow:0 0 0 4px #ff656522}
+.btn{border:1px solid #5a5145;color:#fff;background:#393229;padding:9px 13px;border-radius:999px;font-size:.78rem;font-weight:700}.btn:hover{background:#514638}.btn.primary{background:var(--orange);border-color:var(--orange)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--surface);padding:12px 15px;border:1px solid var(--line);border-radius:15px}
+.toolbar strong{font-size:.84rem}.toolbar small{color:var(--muted);font-size:.74rem}
+.mode-buttons{display:flex;gap:7px;flex-wrap:wrap}.mode{border:1px solid var(--line);background:#f7f3eb;color:#5e594f;padding:8px 12px;border-radius:9px;font-size:.74rem;font-weight:750}.mode.active{background:var(--dark);color:#fff;border-color:var(--dark)}
+.hero{display:grid;grid-template-columns:1fr;gap:16px}
+.status{border-radius:var(--radius);padding:23px 25px;background:var(--green-bg);border:1px solid #b8e2c5;display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:220px;transition:.25s}
+.status.warn{background:var(--amber-bg);border-color:#f0d49a}.status.danger{background:var(--red-bg);border-color:#f1baba}
+.eyebrow{font-size:.7rem;text-transform:uppercase;letter-spacing:.12em;font-weight:850;color:var(--green)}.warn .eyebrow{color:var(--amber)}.danger .eyebrow{color:var(--red)}
+.status-line{display:flex;align-items:center;gap:13px;margin:8px 0}.status-icon{font-size:2rem}.status h2{font-size:clamp(1.8rem,4vw,2.55rem);letter-spacing:-.04em;color:var(--green)}.warn h2{color:var(--amber)}.danger h2{color:var(--red)}
+.status-desc{font-size:.88rem;color:#514d45;max-width:650px}.status-meta{display:flex;gap:10px;flex-wrap:wrap}.meta{background:#ffffffb8;border:1px solid #00000012;border-radius:10px;padding:8px 11px;font-size:.72rem;color:#655f55}.meta b{color:var(--ink)}
+.oled-card{background:#29251f;border:1px solid #494137;border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);color:#e9e3d8;display:flex;flex-direction:column;gap:10px}
+.oled{background:#080d12;border:2px solid #36424a;border-radius:12px;min-height:160px;padding:14px;color:#f5f7f8;font-family:"Courier New",monospace;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.oled:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,#ffffff06 4px);pointer-events:none}
+.oled-intro{text-align:center;display:grid;gap:9px;justify-items:center}.pot{font-size:2.2rem;animation:steam 1.3s ease-in-out infinite}.oled-title{font-weight:900;letter-spacing:.14em;font-size:1.15rem}.progress{width:78%;height:8px;border:1px solid #d8e5ec;padding:1px}.progress span{display:block;height:100%;width:0;background:#f5f7f8;transition:width .12s linear}
+.oled-live{display:none;font-size:.76rem;line-height:1.55;font-weight:700}.oled-head{display:flex;justify-content:space-between;border-bottom:1px solid #e4eaf0;padding-bottom:5px;margin-bottom:5px}.oled-foot{display:flex;justify-content:space-between;background:#f5f7f8;color:#080d12;padding:3px 6px;margin-top:5px}
+.oled-caption{display:flex;align-items:center;justify-content:space-between;font-size:.72rem;color:#c9c0b4}.oled-caption button{background:#413a31;border:1px solid #5b5144;color:#fff;border-radius:8px;padding:5px 9px;font-size:.7rem}
+.section{display:grid;gap:11px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:10px}.section-head h3{font-size:1rem;font-weight:850}.section-head p{font-size:.75rem;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 4px 14px #33281708;min-width:0;transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-2px);border-color:#c8bba5}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.label{font-size:.69rem;text-transform:uppercase;letter-spacing:.07em;font-weight:850;color:var(--muted)}
+.symbol{width:40px;height:40px;border-radius:12px;background:#f4f0e8;display:grid;place-items:center;font-size:1.35rem;flex-shrink:0}
+.value{font-size:2rem;font-weight:900;letter-spacing:-.05em;margin-top:9px;line-height:1.1}.unit{font-size:.8rem;color:var(--muted);font-weight:700;letter-spacing:0}
+.note{font-size:.76rem;color:var(--muted);margin-top:6px;min-height:18px}.meter{height:8px;border-radius:99px;background:#eee8dc;overflow:hidden;margin-top:14px}.meter span{height:100%;display:block;width:0;background:var(--green);border-radius:99px;transition:width .35s,background .25s}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.chip{font-size:.66rem;font-weight:750;padding:5px 8px;border-radius:7px;background:#f3efe7;color:#716a5f}
+.state{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 9px;font-size:.69rem;font-weight:850;background:#f0ece4;color:#6c665c;margin-top:12px}.state.on{background:var(--green-bg);color:var(--green)}.state.warn{background:var(--amber-bg);color:var(--amber)}.state.off{background:#f0ece4;color:#746e63}.state.danger{background:var(--red-bg);color:var(--red)}
+.card.alert{border-color:#e9aaaa;background:#fff8f8}.card.warning{border-color:#efd39e;background:#fffaf0}
+.flame-active{animation:flicker .55s infinite alternate}.fan-spin{animation:spin .65s linear infinite;display:inline-block}.pulse{animation:pulse 1s infinite}
+.leds{display:flex;gap:7px;margin-top:13px}.led{flex:1;text-align:center;padding:8px 4px;background:#f4f0e8;border:1px solid var(--line);border-radius:10px;font-size:.68rem;font-weight:800;color:#777}.bulb{display:block;width:13px;height:13px;border-radius:50%;background:#bdb6a9;margin:0 auto 6px;border:1px solid #9f978a}.led.on-green{background:var(--green-bg);color:var(--green);border-color:#b8e2c5}.led.on-green .bulb{background:#16a34a;box-shadow:0 0 12px #16a34a88}.led.on-yellow{background:var(--amber-bg);color:var(--amber);border-color:#f0d49a}.led.on-yellow .bulb{background:#e99a19;box-shadow:0 0 12px #e99a1988}.led.on-red{background:var(--red-bg);color:var(--red);border-color:#f1baba}.led.on-red .bulb{background:#dc2626;box-shadow:0 0 12px #dc262688}
+.bottom{display:grid;grid-template-columns:1.35fr 1fr;gap:13px}.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:0 4px 14px #33281708}.panel h3{font-size:.9rem}.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.7rem;color:var(--muted);margin-top:8px}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--orange)}canvas{width:100%;height:190px;display:block;margin-top:10px}
+.logs{display:flex;flex-direction:column;gap:7px;margin-top:12px;max-height:220px;overflow:auto}.log{font-size:.73rem;padding:9px 10px;border-radius:9px;background:#f5f1e9;border:1px solid var(--line);color:#514b42}.log.safe{background:var(--green-bg);border-color:#b8e2c5;color:var(--green)}.log.warn{background:var(--amber-bg);border-color:#f0d49a;color:var(--amber)}.log.danger{background:var(--red-bg);border-color:#f1baba;color:var(--red)}
+.footer{text-align:center;font-size:.7rem;color:#827b70;padding-top:4px}
+.modal{position:fixed;inset:0;background:#17130fc2;display:none;place-items:center;padding:16px;z-index:20}.modal.show{display:grid}.modal-box{background:var(--surface);border-radius:17px;padding:20px;width:min(430px,100%);box-shadow:0 20px 60px #0004}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.modal-head button{border:0;background:#eee8dc;border-radius:50%;width:30px;height:30px;font-size:1rem}.modal-box p{font-size:.83rem;line-height:1.6;color:#625c52}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes flicker{to{transform:scale(1.12) rotate(4deg)}}@keyframes pulse{50%{opacity:.4}}@keyframes steam{50%{transform:translateY(-5px);opacity:.55}}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr}.bottom{grid-template-columns:1fr}}
+@media(max-width:560px){.app{padding:12px;gap:14px}.topbar{padding:15px;border-radius:17px}.top-right{width:100%;justify-content:space-between}.toolbar{align-items:flex-start}.mode-buttons{width:100%}.mode{flex:1}.grid{grid-template-columns:1fr 1fr;gap:9px}.card{padding:12px}.value{font-size:1.55rem}.symbol{width:34px;height:34px}.status{padding:18px;min-height:205px}.status-meta{display:grid;grid-template-columns:1fr 1fr}.section-head{align-items:flex-start;flex-direction:column}}
+@media(max-width:380px){.grid{grid-template-columns:1fr}.mode-buttons{display:grid;grid-template-columns:1fr 1fr}.brand h1{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* INTRO SCREEN — ditampilkan terpisah sebelum dashboard */
+.app{display:none}
+.app.dashboard-visible{display:grid}
+.boot-screen{
+ position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+ padding:22px;background:#101820;color:#f4f7f8;overflow:hidden;
+ transition:opacity .55s ease,visibility .55s ease;
+}
+.boot-screen.hide{opacity:0;visibility:hidden;pointer-events:none}
+.boot-screen:before,.boot-screen:after{
+ content:"";position:absolute;border:1px solid #7e9ba733;border-radius:50%;
+ width:min(75vw,720px);aspect-ratio:1;pointer-events:none
+}
+.boot-screen:after{width:min(58vw,540px);border-style:dashed;animation:orbit 28s linear infinite}
+.boot-frame{
+ position:relative;z-index:1;width:min(620px,100%);padding:clamp(22px,5vw,46px);
+ border:1px solid #526875;border-radius:24px;background:linear-gradient(145deg,#1b2a33,#111a21);
+ box-shadow:0 28px 90px #0008;text-align:center
+}
+.boot-display{
+ min-height:330px;border:2px solid #607783;border-radius:16px;background:#050b10;
+ padding:30px 22px;display:grid;place-items:center;position:relative;overflow:hidden;
+ box-shadow:inset 0 0 35px #76c6db12
+}
+.boot-display:after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:repeating-linear-gradient(0deg,transparent 0 4px,#ffffff08 5px)}
+.boot-stage{display:none;width:100%;position:relative;z-index:1;justify-items:center;gap:18px}
+.boot-stage.active{display:grid;animation:bootAppear .5s ease both}
+.boot-pot{height:120px;display:grid;place-items:end center;position:relative;width:180px}
+.pot-icon{font-size:88px;line-height:1;color:#dce9ed;text-shadow:0 0 22px #a6e4f5aa}
+.steam{position:absolute;bottom:82px;width:9px;height:42px;border-radius:50%;border-left:3px solid #b8d9e2;opacity:0;animation:steamRise 1.8s infinite}
+.steam-a{left:65px}.steam-b{left:88px;animation-delay:.45s}.steam-c{left:111px;animation-delay:.9s}
+.boot-caption,.ready-subtitle{font-size:.76rem;letter-spacing:.2em;color:#a9c4ce;font-weight:800}
+.boot-brand{font-size:clamp(2.3rem,8vw,4rem);font-weight:950;line-height:.9;letter-spacing:.12em;color:#f3f8fa;text-shadow:0 0 25px #8ed9ee55}
+.boot-rule{width:70px;height:3px;background:#e56b32;border-radius:5px}
+.boot-message{font-size:.9rem;color:#c3d5dc;min-height:22px}
+.boot-progress{width:min(340px,90%);height:10px;border:1px solid #8ba5af;padding:2px;border-radius:20px}
+.boot-progress span{display:block;width:0;height:100%;border-radius:20px;background:#e56b32;transition:width .12s linear}
+.boot-percent{font:700 .8rem "Courier New",monospace;color:#f5a477}
+.ready-symbol{width:82px;height:82px;border-radius:50%;display:grid;place-items:center;
+ border:2px solid #52d58b;color:#52d58b;font-size:3rem;box-shadow:0 0 30px #52d58b33;
+ animation:readyPulse 1.5s infinite}
+.ready-title{font-size:2.4rem;font-weight:950;letter-spacing:.18em;color:#6ce3a0}
+.boot-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;
+ color:#8fa6af;font-size:.68rem;letter-spacing:.1em;flex-wrap:wrap}
+#enterDashboard{display:none;border:0;border-radius:999px;padding:12px 20px;background:#e56b32;
+ color:#fff;font-weight:850;letter-spacing:.02em;box-shadow:0 8px 24px #e56b3244}
+#enterDashboard.visible{display:inline-flex;align-items:center;gap:8px;animation:bootAppear .35s ease}
+@keyframes bootAppear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes steamRise{0%{transform:translateY(12px) scaleX(1);opacity:0}35%{opacity:.8}100%{transform:translateY(-30px) scaleX(2);opacity:0}}
+@keyframes readyPulse{50%{box-shadow:0 0 42px #52d58b66}}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media(max-width:560px){.boot-frame{padding:16px}.boot-display{min-height:290px;padding:20px 12px}.boot-footer{justify-content:center;text-align:center}}
+@media(prefers-reduced-motion:reduce){.boot-screen *{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+
+<div class="boot-screen" id="bootScreen" aria-label="Intro Smart Kitchen">
+  <div class="boot-frame">
+    <div class="boot-display">
+      <div class="boot-stage active" id="bootStagePot">
+        <div class="boot-pot">
+          <span class="steam steam-a"></span><span class="steam steam-b"></span><span class="steam steam-c"></span>
+          <span class="pot-icon">▰</span>
+        </div>
+        <div class="boot-caption">MEMULAI SISTEM DAPUR</div>
+      </div>
+      <div class="boot-stage" id="bootStageLoad">
+        <div class="boot-brand">SMART<br>KITCHEN</div>
+        <div class="boot-rule"></div>
+        <div class="boot-message" id="bootMessage">Menyiapkan sistem...</div>
+        <div class="boot-progress"><span id="bootFill"></span></div>
+        <div class="boot-percent" id="bootPercent">0%</div>
+      </div>
+      <div class="boot-stage" id="bootStageReady">
+        <div class="ready-symbol">✓</div>
+        <div class="ready-title">SIAP</div>
+        <div class="ready-subtitle">SISTEM MONITORING AKTIF</div>
+      </div>
+    </div>
+    <div class="boot-footer">
+      <span>SMART KITCHEN · SECURITY SYSTEM</span>
+      <button type="button" id="enterDashboard">Masuk ke Dashboard <span aria-hidden="true">→</span></button>
+    </div>
+  </div>
+  <div class="boot-orbit orbit-one"></div><div class="boot-orbit orbit-two"></div>
+</div>
+
+<main class="app">
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">♨</div><div><h1>SMART KITCHEN</h1><p>Panel Pemantauan Keamanan &amp; Ventilasi Dapur</p></div></div>
+  <div class="top-right">
+    <button class="btn" id="audioBtn" onclick="toggleAudio()">🔇 Suara Web: Mati</button>
+    <div class="conn offline" id="conn"><span class="dot"></span><span id="connText">ESP32 belum terhubung</span></div>
+  </div>
+</header>
+
+<section class="toolbar">
+  <div><strong>Mode pemantauan</strong><br><small id="modeHint">Mode LIVE menunggu data dari ESP32.</small></div>
+  <div class="mode-buttons">
+    <button class="mode active" onclick="setMode('LIVE',this)">Live ESP32</button>
+    <button class="mode" onclick="setMode('AMAN',this)">Tes Aman</button>
+    <button class="mode" onclick="setMode('WASPADA',this)">Tes Gas</button>
+    <button class="mode" onclick="setMode('BAHAYA',this)">Tes Api</button>
+  </div>
+</section>
+
+<section class="hero">
+  <div class="status" id="mainStatus">
+    <div><div class="eyebrow">Status keamanan dapur</div><div class="status-line"><span class="status-icon" id="statusIcon">✓</span><h2 id="statusTitle">MENUNGGU DATA</h2></div><p class="status-desc" id="statusDesc">Hubungkan ESP32 atau pilih salah satu mode tes untuk melihat simulasi dashboard.</p></div>
+    <div class="status-meta"><div class="meta">Waktu aktif: <b id="uptime">0 detik</b></div><div class="meta">Update terakhir: <b id="lastSeen">Belum ada</b></div></div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><h3>01 / Pembacaan Sensor</h3><p>Nilai sensor dan kondisi lingkungan dapur</p></div>
+  <div class="grid">
+    <article class="card" id="gasCard"><div class="card-top"><div><div class="label">Sensor gas · MQ</div><div class="value"><span id="gas">--</span> <span class="unit">ADC</span></div><div class="note" id="gasNote">Menunggu pembacaan sensor</div></div><div class="symbol">☁</div></div><div class="meter"><span id="gasMeter"></span></div><div class="chips"><span class="chip">Waspada: +300</span><span class="chip">Bahaya: +800</span></div></article>
+    <article class="card" id="flameCard"><div class="card-top"><div><div class="label">Sensor api · Flame</div><div class="value" style="font-size:1.35rem" id="flame">--</div><div class="note" id="flameNote">Belum ada data deteksi</div></div><div class="symbol" id="flameSymbol">♨</div></div><div class="state off" id="flameState">BELUM DIKETAHUI</div><div class="chips"><span class="chip">Deteksi api</span><span class="chip">Input digital</span></div></article>
+    <article class="card" id="tempCard"><div class="card-top"><div><div class="label">Suhu · DHT22</div><div class="value"><span id="temp">--</span> <span class="unit">°C</span></div><div class="note" id="tempNote">Suhu ruang</div></div><div class="symbol">🌡</div></div><div class="meter"><span id="tempMeter"></span></div><div class="chips"><span class="chip">Waspada ≥ 40°C</span><span class="chip">Bahaya ≥ 55°C</span></div></article>
+    <article class="card" id="humCard"><div class="card-top"><div><div class="label">Kelembapan · DHT22</div><div class="value"><span id="hum">--</span> <span class="unit">%</span></div><div class="note">Kelembapan relatif udara</div></div><div class="symbol">💧</div></div><div class="meter"><span id="humMeter"></span></div><div class="chips"><span class="chip">Relative humidity</span><span class="chip">DHT22</span></div></article>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><h3>02 / Aktuator &amp; Output</h3><p>Status perangkat keluaran sistem</p></div>
+  <div class="grid">
+    <article class="card"><div class="card-top"><div><div class="label">Exhaust fan</div><div class="value" style="font-size:1.35rem" id="fanText">OFF</div><div class="note" id="fanNote">Ventilasi tidak aktif</div></div><div class="symbol"><span id="fanIcon">✥</span></div></div><div class="state off" id="fanState">MATI</div><div class="chips"><span class="chip">Pembuangan udara</span><span class="chip">Output relay</span></div></article>
+    <article class="card"><div class="card-top"><div><div class="label">Servo / pintu</div><div class="value" style="font-size:1.35rem" id="servoText">TUTUP</div><div class="note" id="servoNote">Posisi aktuator</div></div><div class="symbol">🚪</div></div><div class="state off" id="servoState">TUTUP</div><div class="chips"><span class="chip">Aktuator servo</span><span class="chip">Kontrol pintu</span></div></article>
+    <article class="card"><div class="card-top"><div><div class="label">Buzzer</div><div class="value" style="font-size:1.35rem" id="buzzerText">OFF</div><div class="note">Alarm peringatan</div></div><div class="symbol" id="buzzerIcon">🔔</div></div><div class="state off" id="buzzerState">DIAM</div><div class="chips"><span class="chip">Alarm suara</span><span class="chip">Peringatan bahaya</span></div></article>
+    <article class="card"><div class="card-top"><div><div class="label">Indikator LED</div><div class="value" style="font-size:1.1rem">3 WARNA</div><div class="note">Kondisi sistem saat ini</div></div><div class="symbol">💡</div></div><div class="leds"><div class="led" id="ledGreen"><i class="bulb"></i>AMAN</div><div class="led" id="ledYellow"><i class="bulb"></i>WASPADA</div><div class="led" id="ledRed"><i class="bulb"></i>BAHAYA</div></div></article>
+  </div>
+</section>
+
+<section class="bottom">
+  <div class="panel"><h3>Tren Pembacaan Sensor</h3><div class="legend"><span><i></i>Suhu (°C)</span><span><i style="background:#2875bd"></i>Gas (skala relatif)</span></div><canvas id="chart" width="800" height="220"></canvas></div>
+  <div class="panel"><h3>Log Aktivitas Sistem</h3><div class="logs" id="logs"><div class="log">Dashboard siap. Menunggu data sensor atau mode simulasi.</div></div></div>
+</section>
+<div class="footer">SMART KITCHEN · Monitoring keamanan dapur berbasis ESP32</div>
+</main>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="modal-box"><div class="modal-head"><h3 id="modalTitle">Detail</h3><button onclick="closeModal()">×</button></div><p id="modalText"></p></div></div>
+
+<script>
+/*
+  INTEGRASI ESP32:
+  Kode sumber yang dikirim terpotong sebelum bagian JavaScript, jadi protokol asli
+  belum diketahui. Fungsi applyData() di bawah menerima objek JSON dengan contoh:
+  {temperature:29.5, humidity:65, gas:120, flame:false,
+   fan:false, servoOpen:false, buzzer:false, doorOpen:false}
+  Hubungkan WebSocket/HTTP ESP32 milikmu ke applyData(data).
+*/
+
+const FIREBASE_DB_URL =
+  'https://smart-kitchen-f3d86-default-rtdb.firebaseio.com';
+
+const FIREBASE_PATH = '/smartkitchen.json';
+const POLLING_INTERVAL = 1500;
+
+const $ = id => document.getElementById(id);
+
+let currentMode = 'LIVE';
+let audioOn = false;
+let audioCtx = null;
+let started = Date.now();
+let lastState = '';
+let history = [];
+let logs = [];
+let lastFirebaseData = null;
+
+function log(msg, type = '') {
+  const t = new Date().toLocaleTimeString('id-ID');
+  logs.unshift({ text: `${t} · ${msg}`, type });
+  logs = logs.slice(0, 18);
+
+  $('logs').innerHTML = logs.map(x =>
+    `<div class="log ${x.type}">${x.text}</div>`
+  ).join('');
+}
+
+function setConnection(online) {
+  $('conn').className = 'conn ' + (online ? 'online' : 'offline');
+  $('connText').textContent = online
+    ? 'Firebase terhubung'
+    : 'Firebase terputus';
+}
+
+function toBool(value) {
+  if (typeof value === 'boolean') return value;
+  if (typeof value === 'number') return value !== 0;
+
+  if (typeof value === 'string') {
+    return ['true', '1', 'on', 'nyala', 'terdeteksi']
+      .includes(value.toLowerCase());
+  }
+
+  return false;
+}
+
+function normalizeFirebaseData(raw) {
+  return {
+    temperature: Number(raw.suhu ?? 0),
+    humidity: Number(raw.lembap ?? 0),
+    gas: Number(raw.gas ?? 0),
+    gasBase: Number(raw.gasBase ?? 0),
+    flame: toBool(raw.api),
+    fan: toBool(raw.fan),
+    doorOpen: toBool(raw.pintuBuka),
+    doorPosition: raw.posisiPintu ?? null,
+    status: raw.status ?? null,
+    uptime: raw.uptime ?? null,
+    buzzer: null
+  };
+}
+
+// Membaca data Firebase setiap 1,5 detik.
+async function readFirebase() {
+  if (currentMode !== 'LIVE') return;
+
+  try {
+    const response = await fetch(
+      FIREBASE_DB_URL + FIREBASE_PATH,
+      { cache: 'no-store' }
+    );
+
+    if (!response.ok) {
+      throw new Error('HTTP ' + response.status);
+    }
+
+    const raw = await response.json();
+
+    if (!raw || typeof raw !== 'object') {
+      setConnection(false);
+      return;
+    }
+
+    const data = normalizeFirebaseData(raw);
+
+    lastFirebaseData = data;
+    setConnection(true);
+    applyData(data);
+
+  } catch (error) {
+    setConnection(false);
+    console.error('Firebase:', error);
+  }
+}
+
+function applyData(data) {
+  if (currentMode !== 'LIVE') return;
+  render(data);
+}
+
+function setMode(mode, btn) {
+  currentMode = mode;
+
+  document.querySelectorAll('.mode').forEach(b =>
+    b.classList.remove('active')
+  );
+
+  if (btn) {
+    btn.classList.add('active');
+  } else {
+    const target = [...document.querySelectorAll('.mode')].find(b =>
+      b.textContent.toLowerCase().includes(
+        mode === 'LIVE' ? 'live' :
+        mode === 'AMAN' ? 'aman' :
+        mode === 'WASPADA' ? 'gas' : 'api'
+      )
+    );
+    target?.classList.add('active');
+  }
+
+  $('modeHint').textContent = mode === 'LIVE'
+    ? 'Mode LIVE membaca data Firebase.'
+    : 'Mode simulasi aktif — bukan pembacaan sensor asli.';
+
+  if (mode === 'LIVE') {
+    render(lastFirebaseData);
+    readFirebase();
+    return;
+  }
+
+  const data = mode === 'AMAN'
+    ? {
+        temperature: 29, humidity: 58, gas: 110,
+        flame: false, fan: false, doorOpen: false,
+        buzzer: false
+      }
+    : mode === 'WASPADA'
+    ? {
+        temperature: 43, humidity: 62, gas: 480,
+        flame: false, fan: true, doorOpen: true,
+        buzzer: true
+      }
+    : {
+        temperature: 58, humidity: 67, gas: 930,
+        flame: true, fan: false, doorOpen: true,
+        buzzer: true
+      };
+
+  setConnection(false);
+  render(data);
+  log('Mode simulasi ' + mode + ' dijalankan.',
+      mode === 'BAHAYA' ? 'danger' :
+      mode === 'WASPADA' ? 'warn' : 'safe');
+}
+
+function render(d) {
+  if (!d) {
+    $('mainStatus').className = 'status';
+    $('statusIcon').textContent = '⌁';
+    $('statusTitle').textContent = 'MENUNGGU DATA';
+    $('statusDesc').textContent =
+      'Menunggu data sensor dari Firebase.';
+
+    ['gas', 'temp', 'hum'].forEach(k => $(k).textContent = '--');
+
+    $('flame').textContent = '--';
+    $('flameState').textContent = 'BELUM DIKETAHUI';
+    $('gasMeter').style.width = '0%';
+    $('tempMeter').style.width = '0%';
+    $('humMeter').style.width = '0%';
+
+    $('fanText').textContent = '--';
+    $('servoText').textContent = '--';
+    $('buzzerText').textContent = '--';
+    $('buzzerState').textContent = 'TIDAK ADA DATA';
+
+    ['fanState', 'servoState', 'buzzerState'].forEach(k =>
+      $(k).className = 'state off'
+    );
+
+    return;
+  }
+
+  const temp = Number(d.temperature ?? 0);
+  const hum = Number(d.humidity ?? 0);
+  const gas = Number(d.gas ?? 0);
+  const flame = !!d.flame;
+  const fan = !!d.fan;
+  const door = !!d.doorOpen;
+
+  const danger = flame || gas >= 800 || temp >= 55;
+  const warn = !danger && (gas >= 300 || temp >= 40);
+
+  const status = danger ? 'BAHAYA' : warn ? 'WASPADA' : 'AMAN';
+
+  $('mainStatus').className =
+    'status' + (danger ? ' danger' : warn ? ' warn' : '');
+
+  $('statusIcon').textContent = danger ? '!' : warn ? '⚠' : '✓';
+  $('statusTitle').textContent = status;
+
+  $('statusDesc').textContent = danger
+    ? 'Terdeteksi kondisi berbahaya. Periksa sumber api atau gas.'
+    : warn
+    ? 'Parameter dapur melewati batas normal.'
+    : 'Parameter yang diterima berada dalam batas aman.';
+
+  $('gas').textContent = gas;
+  $('temp').textContent = temp.toFixed(1);
+  $('hum').textContent = hum.toFixed(0);
+
+  $('gasNote').textContent =
+    `Baseline gas: ${d.gasBase ?? '--'} · Nilai ADC ${gas}`;
+
+  $('tempNote').textContent =
+    temp >= 55 ? 'Suhu sangat tinggi' :
+    temp >= 40 ? 'Suhu meningkat' : 'Suhu ruang normal';
+
+  $('flame').textContent = flame ? 'TERDETEKSI' : 'TIDAK ADA';
+  $('flameNote').textContent = flame
+    ? 'Indikasi nyala api terdeteksi'
+    : 'Tidak terdeteksi nyala api';
+
+  $('gasMeter').style.width = Math.min(100, gas / 10) + '%';
+  $('gasMeter').style.background =
+    gas >= 800 ? 'var(--red)' :
+    gas >= 300 ? 'var(--amber)' : 'var(--green)';
+
+  $('tempMeter').style.width = Math.min(100, temp / 70 * 100) + '%';
+  $('tempMeter').style.background =
+    temp >= 55 ? 'var(--red)' :
+    temp >= 40 ? 'var(--amber)' : 'var(--green)';
+
+  $('humMeter').style.width = Math.min(100, hum) + '%';
+
+  $('gasCard').className =
+    'card' + (gas >= 800 ? ' alert' : gas >= 300 ? ' warning' : '');
+
+  $('tempCard').className =
+    'card' + (temp >= 55 ? ' alert' : temp >= 40 ? ' warning' : '');
+
+  $('flameCard').className = 'card' + (flame ? ' alert' : '');
+  $('flameSymbol').className = flame ? 'flame-active' : '';
+
+  $('flameState').className = 'state ' + (flame ? 'danger' : 'on');
+  $('flameState').textContent =
+    flame ? 'API TERDETEKSI' : 'TIDAK ADA API';
+
+  $('fanText').textContent = fan ? 'ON' : 'OFF';
+  $('fanNote').textContent =
+    fan ? 'Ventilasi sedang bekerja' : 'Ventilasi tidak aktif';
+  $('fanIcon').className = fan ? 'fan-spin' : '';
+  $('fanState').className = 'state ' + (fan ? 'on' : 'off');
+  $('fanState').textContent = fan ? 'MENYALA' : 'MATI';
+
+  $('servoText').textContent = door ? 'TERBUKA' : 'TUTUP';
+  $('servoNote').textContent = d.doorPosition !== null
+    ? 'Posisi servo: ' + d.doorPosition + '°'
+    : 'Posisi aktuator pintu';
+
+  $('servoState').className = 'state ' + (door ? 'on' : 'off');
+  $('servoState').textContent = door ? 'TERBUKA' : 'TUTUP';
+
+  // ESP32 belum mengirim data buzzer dalam JSON.
+  $('buzzerText').textContent = '--';
+  $('buzzerState').className = 'state off';
+  $('buzzerState').textContent = 'TIDAK ADA DATA';
+
+  $('ledGreen').className = 'led' + (status === 'AMAN' ? ' on-green' : '');
+  $('ledYellow').className = 'led' + (status === 'WASPADA' ? ' on-yellow' : '');
+  $('ledRed').className = 'led' + (status === 'BAHAYA' ? ' on-red' : '');
+
+  $('lastSeen').textContent = new Date().toLocaleTimeString('id-ID');
+
+  history.push({ temp, gas });
+  history = history.slice(-32);
+  drawChart();
+
+  if (status !== lastState) {
+    log('Status berubah menjadi ' + status + '.',
+      danger ? 'danger' : warn ? 'warn' : 'safe');
+    lastState = status;
+  }
+}
+
+function drawChart() {
+  const c = $('chart');
+  const ctx = c.getContext('2d');
+  const w = c.width;
+  const h = c.height;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.strokeStyle = '#e9e3d8';
+
+  for (let i = 1; i <= 4; i++) {
+    const y = i * h / 5;
+    ctx.beginPath();
+    ctx.moveTo(35, y);
+    ctx.lineTo(w - 8, y);
+    ctx.stroke();
+  }
+
+  if (history.length < 2) return;
+
+  const draw = (key, color, max) => {
+    ctx.beginPath();
+
+    history.forEach((p, i) => {
+      const x = 35 + i * (w - 48) / 31;
+      const y = h - 12 - (Math.min(max, p[key]) / max) * (h - 32);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  };
+
+  draw('temp', '#e56b32', 70);
+  draw('gas', '#2875bd', 1000);
+}
+
+function toggleAudio() {
+  audioOn = !audioOn;
+
+  $('audioBtn').textContent = audioOn
+    ? '🔊 Suara Web: Aktif'
+    : '🔇 Suara Web: Mati';
+
+  $('audioBtn').classList.toggle('primary', audioOn);
+
+  if (audioOn) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {}
+  }
+}
+
+function closeModal() {
+  $('modal').classList.remove('show');
+}
+
+function showDetail(title, text) {
+  $('modalTitle').textContent = title;
+  $('modalText').textContent = text;
+  $('modal').classList.add('show');
+}
+
+document.querySelectorAll('.card').forEach(card => {
+  card.addEventListener('click', () => {
+    const label = card.querySelector('.label')?.textContent || 'Detail perangkat';
+    showDetail(label,
+      'Kartu ini menampilkan data monitoring dari Firebase. Mode simulasi bukan pembacaan sensor fisik.');
+  });
+});
+
+setInterval(() => {
+  $('uptime').textContent = Math.floor((Date.now() - started) / 1000) + ' detik';
+}, 1000);
+
+function startEntryIntro() {
+  const screen = $('bootScreen');
+  const app = document.querySelector('.app');
+
+  const stages = [
+    $('bootStagePot'),
+    $('bootStageLoad'),
+    $('bootStageReady')
+  ];
+
+  const fill = $('bootFill');
+  const pct = $('bootPercent');
+  const msg = $('bootMessage');
+
+  const messages = [
+    'Menyiapkan sistem...',
+    'Memeriksa modul sensor...',
+    'Menyiapkan aktuator...',
+    'Menyiapkan dashboard...'
+  ];
+
+  let progress = 0;
+
+  app.classList.remove('dashboard-visible');
+
+  const show = n =>
+    stages.forEach((s, i) => s.classList.toggle('active', i === n));
+
+  show(0);
+
+  setTimeout(() => {
+    show(1);
+
+    const timer = setInterval(() => {
+      progress = Math.min(100, progress + 2);
+
+      fill.style.width = progress + '%';
+      pct.textContent = progress + '%';
+      msg.textContent = messages[Math.min(3, Math.floor(progress / 26))];
+
+      if (progress >= 100) {
+        clearInterval(timer);
+
+        setTimeout(() => {
+          show(2);
+          $('enterDashboard').classList.add('visible');
+        }, 450);
+      }
+    }, 55);
+  }, 1400);
+
+  $('enterDashboard').addEventListener('click', () => {
+    screen.classList.add('hide');
+    app.classList.add('dashboard-visible');
+
+    log('Intro selesai. Dashboard dibuka.');
+    readFirebase();
+
+    setTimeout(() => {
+      screen.style.display = 'none';
+    }, 600);
+  }, { once: true });
+}
+
+startEntryIntro();
+
+// Membaca Firebase berkala selama mode LIVE aktif.
+setInterval(() => {
+  if (currentMode === 'LIVE') readFirebase();
+}, POLLING_INTERVAL);
